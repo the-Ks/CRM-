@@ -164,6 +164,37 @@ button {
   gap: 11px;
 }
 
+.account-switcher {
+  display: flex;
+  min-width: 174px;
+  height: 34px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 1px solid #e4e9f1;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.account-switcher span {
+  flex: 0 0 auto;
+  color: #a0aab8;
+  font-size: 9px;
+}
+
+.account-switcher select {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 16px 0 0;
+  border: 0;
+  outline: 0;
+  color: #5c6b82;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 650;
+}
+
 .header-icon-button {
   min-width: 32px;
   color: #8d99aa;
@@ -265,6 +296,35 @@ button {
   margin: 10px 0 0;
   color: #8995a6;
   font-size: 13px;
+}
+
+.scope-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 13px;
+  color: #95a0af;
+  font-size: 10px;
+}
+
+.scope-indicator strong {
+  color: #64738a;
+  font-weight: 720;
+}
+
+.scope-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #82a2e7;
+}
+
+.scope-indicator.admin .scope-dot {
+  background: #5a83e5;
+}
+
+.scope-indicator.employee .scope-dot {
+  background: #5ab18b;
 }
 
 .intro-actions {
@@ -522,7 +582,7 @@ button {
 .records-list-head,
 .record-row {
   display: grid;
-  grid-template-columns: minmax(170px, 1.35fr) minmax(90px, 0.8fr) minmax(100px, 0.84fr) minmax(100px, 0.92fr) 30px;
+  grid-template-columns: minmax(170px, 1.25fr) minmax(90px, 0.75fr) minmax(100px, 0.78fr) minmax(105px, 0.9fr) minmax(75px, 0.68fr) 75px;
   align-items: center;
   gap: 11px;
 }
@@ -658,6 +718,56 @@ button {
 .segment-select.intent { color: #aa7a3c; background: #fff2df; }
 .segment-select.won { color: #388764; background: #e8f7ef; }
 .segment-select.loyal { color: #8164b8; background: #f1ebff; }
+
+.record-owner {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: #69778b;
+  font-size: 10px;
+}
+
+.owner-avatar {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 7px;
+  color: #5574b7;
+  background: #eaf0ff;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.record-owner > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.record-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.transfer-button {
+  min-height: 26px;
+  padding-inline: 7px;
+  border-color: #dfe6f1;
+  border-radius: 7px;
+  color: #5b75b4;
+  font-size: 9px;
+}
+
+.transfer-button:hover {
+  border-color: #c0d0f2;
+  color: #3860c5;
+  background: #f4f7ff;
+}
 
 .record-open {
   min-width: 29px;
@@ -986,6 +1096,61 @@ button {
   line-height: 1.55;
 }
 
+.transfer-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px;
+  border: 1px solid #e8edf5;
+  border-radius: 10px;
+  background: #f9fbfe;
+}
+
+.transfer-summary-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  color: #5579d5;
+  background: #edf3ff;
+}
+
+.transfer-summary strong,
+.transfer-summary span {
+  display: block;
+}
+
+.transfer-summary strong {
+  color: #526076;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.transfer-summary span {
+  margin-top: 4px;
+  color: #99a5b5;
+  font-size: 10px;
+}
+
+.dialog-select {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #dfe5ed;
+  border-radius: 7px;
+  outline: 0;
+  color: #5d6b80;
+  background: #ffffff;
+  font-size: 12px;
+}
+
+.dialog-select:focus-visible {
+  border-color: #9ab4f2;
+  box-shadow: 0 0 0 3px rgba(69, 108, 218, 0.1);
+}
+
 @media (max-width: 1160px) {
   .app-header {
     grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 1fr);
@@ -1012,6 +1177,18 @@ button {
 
   .header-context {
     display: none;
+  }
+
+  .account-switcher {
+    min-width: 134px;
+  }
+
+  .account-switcher span {
+    display: none;
+  }
+
+  .account-switcher select {
+    font-size: 9px;
   }
 
   .stats-grid {
@@ -1043,30 +1220,45 @@ button {
   }
 
   .record-row {
-    grid-template-columns: minmax(0, 1.25fr) minmax(110px, 0.8fr) 32px;
-    gap: 12px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(100px, 0.8fr) 76px;
+    gap: 10px;
     padding: 14px 8px;
   }
 
-  .record-source,
-  .record-time,
-  .record-segment {
-    min-height: 26px;
+  .record-source {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .record-time {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  .record-segment {
     grid-column: 1;
     grid-row: 2;
   }
 
-  .record-open {
+  .record-segment {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .record-owner {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .record-actions {
     grid-column: 3;
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
+  }
+
+  .record-open {
+    display: none;
+  }
+
+  .scope-indicator {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    max-width: 420px;
+    line-height: 1.5;
   }
 }
 
@@ -1074,6 +1266,16 @@ button {
   .app-header {
     height: 68px;
     padding-inline: 16px;
+  }
+
+  .account-switcher {
+    max-width: 140px;
+  }
+
+  .account-switcher select {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .header-user-divider,
@@ -1127,8 +1329,25 @@ button {
     display: none;
   }
 
+  .scope-indicator span:last-child {
+    flex-basis: 100%;
+    padding-left: 12px;
+  }
+
   .record-customer-copy small {
     max-width: 130px;
+  }
+
+  .record-owner {
+    font-size: 9px;
+  }
+
+  .transfer-button {
+    padding-inline: 6px;
+  }
+
+  .transfer-button svg {
+    display: none;
   }
 
   .records-footer {

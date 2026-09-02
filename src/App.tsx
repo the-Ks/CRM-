@@ -18,6 +18,7 @@ import {
   webLightTheme,
 } from '@fluentui/react-components'
 import {
+  ArrowRight,
   ArrowClockwise,
   ArrowUpRight,
   CaretDown,
@@ -41,23 +42,17 @@ import {
   WarningCircle,
   X,
 } from '@phosphor-icons/react'
+import {
+  calculateCustomerStats,
+  getVisibleCustomers,
+  transferCustomer,
+  type Account,
+  type CustomerRecord,
+  type Segment,
+} from './domain/customerAccess'
 import './App.css'
 
 type IconComponent = ElementType
-type Segment = '目标客户' | '潜在客户' | '意向客户' | '成交客户' | '忠实客户'
-
-type CustomerRecord = {
-  id: number
-  name: string
-  company: string
-  initials: string
-  avatarTone: string
-  source: string
-  createdAt: string
-  segment: Segment
-  contact: string
-  updatedAt: string
-}
 
 type ChatMessage = {
   id: number
@@ -70,6 +65,15 @@ const segmentOptions: Segment[] = ['目标客户', '潜在客户', '意向客户
 
 const sourceOptions = ['全部来源', '网站表单', 'AI 对话', '批量导入', '手动录入', 'API 同步']
 
+const accounts: Account[] = [
+  { id: 'boss-001', name: '顾岚', role: 'admin', title: '高级管理员' },
+  { id: 'employee-lin', name: '林栩', role: 'employee', title: '员工子账户' },
+  { id: 'employee-xu', name: '许安', role: 'employee', title: '员工子账户' },
+  { id: 'employee-cheng', name: '程意', role: 'employee', title: '员工子账户' },
+]
+
+const employeeAccounts = accounts.filter((account) => account.role === 'employee')
+
 const initialRecords: CustomerRecord[] = [
   {
     id: 1,
@@ -79,9 +83,12 @@ const initialRecords: CustomerRecord[] = [
     avatarTone: 'blue',
     source: '网站表单',
     createdAt: '今天 09:42',
+    createdOn: '2026-09-02T09:42:00+08:00',
     segment: '意向客户',
     contact: 'zhouning@yuanshan.cn',
     updatedAt: '12 分钟前更新',
+    ownerId: 'employee-lin',
+    infoComplete: true,
   },
   {
     id: 2,
@@ -91,9 +98,12 @@ const initialRecords: CustomerRecord[] = [
     avatarTone: 'peach',
     source: 'AI 对话',
     createdAt: '今天 08:18',
+    createdOn: '2026-09-02T08:18:00+08:00',
     segment: '潜在客户',
     contact: 'shenmo@yunsan.com',
     updatedAt: '34 分钟前更新',
+    ownerId: 'employee-xu',
+    infoComplete: true,
   },
   {
     id: 3,
@@ -103,9 +113,12 @@ const initialRecords: CustomerRecord[] = [
     avatarTone: 'mint',
     source: '批量导入',
     createdAt: '昨天 17:26',
+    createdOn: '2026-09-01T17:26:00+08:00',
     segment: '目标客户',
     contact: '未添加联系人',
     updatedAt: '昨天更新',
+    ownerId: 'employee-cheng',
+    infoComplete: false,
   },
   {
     id: 4,
@@ -115,9 +128,12 @@ const initialRecords: CustomerRecord[] = [
     avatarTone: 'violet',
     source: 'API 同步',
     createdAt: '昨天 15:04',
+    createdOn: '2026-09-01T15:04:00+08:00',
     segment: '成交客户',
     contact: 'tangjing@luming.edu',
     updatedAt: '昨天更新',
+    ownerId: 'employee-xu',
+    infoComplete: true,
   },
   {
     id: 5,
@@ -127,9 +143,12 @@ const initialRecords: CustomerRecord[] = [
     avatarTone: 'amber',
     source: '手动录入',
     createdAt: '9 月 1 日 11:37',
+    createdOn: '2026-09-01T11:37:00+08:00',
     segment: '忠实客户',
     contact: 'luqinghe@qimu.design',
     updatedAt: '9 月 1 日更新',
+    ownerId: 'employee-lin',
+    infoComplete: true,
   },
 ]
 
@@ -150,10 +169,13 @@ const segmentClassNames: Record<Segment, string> = {
 
 function App() {
   const [records, setRecords] = useState(initialRecords)
+  const [currentAccountId, setCurrentAccountId] = useState(accounts[0].id)
   const [search, setSearch] = useState('')
   const [segmentFilter, setSegmentFilter] = useState('全部层级')
   const [sourceFilter, setSourceFilter] = useState('全部来源')
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false)
+  const [transferRecordId, setTransferRecordId] = useState<number | null>(null)
+  const [transferTargetId, setTransferTargetId] = useState('')
   const [newCustomerName, setNewCustomerName] = useState('')
   const [newCompany, setNewCompany] = useState('')
   const [newContact, setNewContact] = useState('')
@@ -168,18 +190,54 @@ function App() {
     },
   ])
 
+  const currentAccount = useMemo(
+    () => accounts.find((account) => account.id === currentAccountId) ?? accounts[0],
+    [currentAccountId],
+  )
+
+  const visibleRecords = useMemo(
+    () => getVisibleCustomers(records, currentAccount),
+    [records, currentAccount],
+  )
+
+  const stats = useMemo(
+    () => calculateCustomerStats(visibleRecords, '2026-09-02', '2026-09'),
+    [visibleRecords],
+  )
+
   const filteredRecords = useMemo(() => {
     const query = search.trim().toLowerCase()
-    return records.filter((record) => {
+    return visibleRecords.filter((record) => {
       const matchesQuery = !query || `${record.name}${record.company}${record.contact}`.toLowerCase().includes(query)
       const matchesSegment = segmentFilter === '全部层级' || record.segment === segmentFilter
       const matchesSource = sourceFilter === '全部来源' || record.source === sourceFilter
       return matchesQuery && matchesSegment && matchesSource
     })
-  }, [records, search, segmentFilter, sourceFilter])
+  }, [visibleRecords, search, segmentFilter, sourceFilter])
+
+  const transferRecord = useMemo(
+    () => records.find((record) => record.id === transferRecordId),
+    [records, transferRecordId],
+  )
+
+  const transferTargets = transferRecord
+    ? employeeAccounts.filter((account) => account.id !== transferRecord.ownerId)
+    : employeeAccounts
+
+  const currentOwner = transferRecord
+    ? accounts.find((account) => account.id === transferRecord.ownerId)
+    : undefined
 
   const showNotice = (message: string) => {
     setNotice(message)
+  }
+
+  const handleAccountChange = (accountId: string) => {
+    const nextAccount = accounts.find((account) => account.id === accountId)
+    if (!nextAccount) return
+    setCurrentAccountId(nextAccount.id)
+    resetFilters()
+    showNotice(`已切换为${nextAccount.name}的${nextAccount.title}视图`)
   }
 
   const updateSegment = (id: number, segment: Segment) => {
@@ -192,6 +250,35 @@ function App() {
     setSegmentFilter('全部层级')
     setSourceFilter('全部来源')
     showNotice('筛选条件已重置')
+  }
+
+  const openTransfer = (recordId: number) => {
+    const record = records.find((item) => item.id === recordId)
+    if (!record) return
+    const firstTarget = employeeAccounts.find((account) => account.id !== record.ownerId)
+    setTransferRecordId(recordId)
+    setTransferTargetId(firstTarget?.id ?? '')
+  }
+
+  const closeTransfer = () => {
+    setTransferRecordId(null)
+    setTransferTargetId('')
+  }
+
+  const handleTransfer = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (transferRecordId === null || !transferTargetId) return
+
+    const result = transferCustomer(records, transferRecordId, currentAccount, transferTargetId, accounts)
+    if (!result.ok) {
+      showNotice(result.reason)
+      return
+    }
+
+    const target = accounts.find((account) => account.id === transferTargetId)
+    setRecords(result.records)
+    closeTransfer()
+    showNotice(`${transferRecord?.company ?? '客户'} 已转接给 ${target?.name ?? '员工'}`)
   }
 
   const handleAddCustomer = (event: FormEvent<HTMLFormElement>) => {
@@ -208,9 +295,12 @@ function App() {
       avatarTone: 'blue',
       source: '手动录入',
       createdAt: '刚刚',
+      createdOn: '2026-09-02T16:00:00+08:00',
       segment: '目标客户',
       contact: newContact.trim() || '未添加联系人',
       updatedAt: '刚刚更新',
+      ownerId: currentAccount.role === 'employee' ? currentAccount.id : employeeAccounts[0].id,
+      infoComplete: Boolean(newContact.trim()),
     }
 
     setRecords((current) => [newRecord, ...current])
@@ -224,15 +314,21 @@ function App() {
   const assistantReply = (content: string) => {
     const normalized = content.toLowerCase()
     if (normalized.includes('高意向') || normalized.includes('意向')) {
-      return `当前列表中有 ${records.filter((record) => record.segment === '意向客户').length} 位意向客户。建议优先查看远山科技，并补齐星河物流的联系人信息。`
+      const intentRecords = visibleRecords.filter((record) => record.segment === '意向客户')
+      return intentRecords.length
+        ? `当前账户可见 ${intentRecords.length} 位意向客户，建议优先查看${intentRecords[0].company}。`
+        : '当前账户可见范围内暂无意向客户。'
     }
     if (normalized.includes('缺失') || normalized.includes('完善')) {
-      return '我发现星河物流还没有联系人信息。你可以打开客户详情，补充联系人后再继续跟进。'
+      const incompleteRecord = visibleRecords.find((record) => !record.infoComplete)
+      return incompleteRecord
+        ? `我发现${incompleteRecord.company}还没有完整联系人信息。补充后再继续跟进会更稳妥。`
+        : '当前账户可见的客户资料都已填写完整。'
     }
     if (normalized.includes('摘要') || normalized.includes('总结')) {
-      return `当前显示 ${filteredRecords.length} 位客户，来源以网站表单和 AI 对话为主。列表中有 ${records.filter((record) => record.segment === '目标客户').length} 位目标客户。`
+      return `当前账户可见 ${filteredRecords.length} 位客户，其中 ${visibleRecords.filter((record) => record.segment === '目标客户').length} 位是目标客户。`
     }
-    return '我已记录你的请求。接入真实数据源后，我可以基于客户档案和生成时间给出更准确的结果。'
+    return `我已记录你的请求。当前回答范围为${currentAccount.role === 'admin' ? '全部客户' : '你负责的客户'}。`
   }
 
   const sendMessage = (content = draft) => {
@@ -273,6 +369,14 @@ function App() {
             <CaretDown size={14} weight="bold" aria-hidden="true" />
           </div>
           <div className="header-user">
+            <label className="account-switcher">
+              <span>演示账户</span>
+              <select value={currentAccount.id} onChange={(event) => handleAccountChange(event.target.value)} aria-label="切换演示账户">
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>{account.name} · {account.title}</option>
+                ))}
+              </select>
+            </label>
             <Tooltip content="刷新数据" relationship="label">
               <Button
                 appearance="subtle"
@@ -283,10 +387,10 @@ function App() {
               />
             </Tooltip>
             <div className="header-user-divider" />
-            <Avatar name="林栩" color="brand" size={32} />
+            <Avatar name={currentAccount.name} color="brand" size={32} />
             <div className="header-user-copy">
-              <strong>林栩</strong>
-              <span>管理员</span>
+              <strong>{currentAccount.name}</strong>
+              <span>{currentAccount.title}</span>
             </div>
           </div>
         </header>
@@ -305,6 +409,11 @@ function App() {
               <span className="section-kicker">客户信息 / 今天</span>
               <h1>客户信息总览</h1>
               <p>集中管理客户资料，了解每一条信息的来源与最新状态。</p>
+              <div className={`scope-indicator ${currentAccount.role === 'admin' ? 'admin' : 'employee'}`}>
+                <span className="scope-dot" />
+                <strong>{currentAccount.role === 'admin' ? '高级管理员视图' : '员工子账户视图'}</strong>
+                <span>{currentAccount.role === 'admin' ? '统计和列表包含所有员工客户' : '统计和列表仅包含本人跟进客户'}</span>
+              </div>
             </div>
             <div className="intro-actions">
               <Button
@@ -327,10 +436,10 @@ function App() {
           </section>
 
           <section className="stats-grid" aria-label="客户统计">
-            <StatCard label="总客户数" value="1,284" trend="较上月 +12.6%" icon={UsersThree} tone="blue" />
-            <StatCard label="本月新增客户" value="86" trend="较上月 +8.4%" icon={UserPlus} tone="violet" />
-            <StatCard label="今日生成信息" value="18" trend="来自 4 个来源" icon={IdentificationCard} tone="green" />
-            <StatCard label="待完善资料" value="32" trend="需要尽快处理" icon={WarningCircle} tone="orange" warning />
+            <StatCard label="总客户数" value={formatNumber(stats.total)} trend={currentAccount.role === 'admin' ? '全部子账户汇总' : '仅统计本人客户'} icon={UsersThree} tone="blue" />
+            <StatCard label="本月新增客户" value={formatNumber(stats.newThisMonth)} trend="按当前账户范围统计" icon={UserPlus} tone="violet" />
+            <StatCard label="今日生成信息" value={formatNumber(stats.generatedToday)} trend="按生成时间统计" icon={IdentificationCard} tone="green" />
+            <StatCard label="待完善资料" value={formatNumber(stats.incomplete)} trend="需要尽快处理" icon={WarningCircle} tone="orange" warning />
           </section>
 
           <div className="workbench-grid">
@@ -341,7 +450,7 @@ function App() {
                     <h2 id="records-title">客户信息列表</h2>
                     <Badge className="count-badge">{filteredRecords.length} 条</Badge>
                   </div>
-                  <p>来源、生成时间和客户层级都可以直接调整</p>
+                  <p>{currentAccount.role === 'admin' ? '你可以查看所有客户并调整任意跟进人' : '仅显示你跟进的客户，可转接给其他员工'}</p>
                 </div>
                 <Button
                   appearance="subtle"
@@ -391,12 +500,20 @@ function App() {
                 <span>来源</span>
                 <span>生成时间</span>
                 <span>客户层级</span>
+                <span>跟进人</span>
                 <span />
               </div>
 
               <div className="records-list">
                 {filteredRecords.map((record) => (
-                  <CustomerRow key={record.id} record={record} onSegmentChange={updateSegment} onOpen={() => showNotice(`已打开${record.company}的客户详情`)} />
+                  <CustomerRow
+                    key={record.id}
+                    record={record}
+                    owner={accounts.find((account) => account.id === record.ownerId) ?? accounts[0]}
+                    onSegmentChange={updateSegment}
+                    onOpen={() => showNotice(`已打开${record.company}的客户详情`)}
+                    onTransfer={() => openTransfer(record.id)}
+                  />
                 ))}
               </div>
 
@@ -410,7 +527,7 @@ function App() {
               )}
 
               <div className="records-footer">
-                <span>显示最近更新的 {filteredRecords.length} 条信息</span>
+                <span>{currentAccount.role === 'admin' ? '高级管理员可查看全部客户' : `当前仅显示 ${currentAccount.name} 跟进的客户`}，共 {filteredRecords.length} 条</span>
                 <Button appearance="subtle" className="export-button" icon={<DownloadSimple size={15} />} onClick={() => showNotice('导出任务已创建')}>导出列表</Button>
               </div>
             </section>
@@ -502,8 +619,42 @@ function App() {
           </form>
         </DialogSurface>
       </Dialog>
+
+      <Dialog open={Boolean(transferRecord)} onOpenChange={(_, data) => !data.open && closeTransfer()}>
+        <DialogSurface>
+          <form onSubmit={handleTransfer}>
+            <DialogBody>
+              <DialogTitle>转接客户</DialogTitle>
+              <DialogContent className="dialog-content">
+                <div className="transfer-summary">
+                  <div className="transfer-summary-icon"><UsersThree size={19} weight="duotone" aria-hidden="true" /></div>
+                  <div>
+                    <strong>{transferRecord?.company}</strong>
+                    <span>{transferRecord?.name} · 当前跟进人：{currentOwner?.name ?? '未分配'}</span>
+                  </div>
+                </div>
+                <p className="dialog-intro">{currentAccount.role === 'admin' ? '高级管理员可以调整所有客户的跟进人。' : '你可以把自己跟进的客户转给其他员工子账户。'}</p>
+                <Field label="转接给" required>
+                  <select className="dialog-select" required value={transferTargetId} onChange={(event) => setTransferTargetId(event.target.value)}>
+                    <option value="" disabled>请选择员工子账户</option>
+                    {transferTargets.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.title}</option>)}
+                  </select>
+                </Field>
+              </DialogContent>
+              <DialogActions>
+                <Button appearance="secondary" type="button" onClick={closeTransfer}>取消</Button>
+                <Button appearance="primary" type="submit" disabled={!transferTargetId || transferTargets.length === 0}>确认转接</Button>
+              </DialogActions>
+            </DialogBody>
+          </form>
+        </DialogSurface>
+      </Dialog>
     </FluentProvider>
   )
+}
+
+function formatNumber(value: number) {
+  return value.toLocaleString('zh-CN')
 }
 
 function StatCard({
@@ -538,12 +689,16 @@ function StatCard({
 
 function CustomerRow({
   record,
+  owner,
   onSegmentChange,
   onOpen,
+  onTransfer,
 }: {
   record: CustomerRecord
+  owner: Account
   onSegmentChange: (id: number, segment: Segment) => void
   onOpen: () => void
+  onTransfer: () => void
 }) {
   return (
     <article className="record-row">
@@ -573,9 +728,16 @@ function CustomerRow({
           {segmentOptions.map((segment) => <option key={segment}>{segment}</option>)}
         </select>
       </div>
-      <Tooltip content="打开客户详情" relationship="label">
-        <Button appearance="subtle" className="record-open" icon={<ArrowUpRight size={16} />} aria-label={`打开${record.company}详情`} onClick={onOpen} />
-      </Tooltip>
+      <div className="record-owner" data-label="跟进人">
+        <div className="owner-avatar">{owner.name.slice(0, 1)}</div>
+        <span>{owner.name}</span>
+      </div>
+      <div className="record-actions">
+        <Button appearance="outline" className="transfer-button" icon={<ArrowRight size={14} />} onClick={onTransfer}>转接</Button>
+        <Tooltip content="打开客户详情" relationship="label">
+          <Button appearance="subtle" className="record-open" icon={<ArrowUpRight size={16} />} aria-label={`打开${record.company}详情`} onClick={onOpen} />
+        </Tooltip>
+      </div>
     </article>
   )
 }
