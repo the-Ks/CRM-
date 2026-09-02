@@ -2,7 +2,7 @@
 
 ## 交付范围
 
-本项目只负责客户信息管理子工具，不负责主项目接入、登录系统、数据库服务或真实 AI 服务。
+本项目只负责客户信息管理子工具，并包含可独立运行的 AI API 服务；不负责主项目接入、登录系统或客户数据库服务。
 
 已实现的功能：
 
@@ -16,7 +16,8 @@
 - 员工子账户只查看本人跟进的客户
 - 员工把自己的客户转给其他员工
 - 高级管理员把任意客户转给员工
-- AI 对话区和快捷模块界面
+- AI 对话区和快捷模块，前端通过独立 API 请求真实模型服务
+- AI API 的请求校验、客户上下文提示词、模型响应解析、健康检查和错误返回
 
 ## 本地验证
 
@@ -25,6 +26,33 @@
 ```bash
 npm install
 npm run dev
+```
+
+启动真实 AI API（另开终端）：
+
+```bash
+Copy-Item .env.example .env
+# 编辑 .env，填写 AI_API_KEY、AI_BASE_URL、AI_MODEL
+npm run dev:api
+```
+
+前端默认通过 Vite 代理访问 `http://127.0.0.1:8787`。API 也可以单独启动：
+
+- `GET /api/ai/health`：检查 API 是否已配置模型和密钥
+- `POST /api/ai/chat`：接收 `message`、`history`、`customers`、`scopeLabel`，返回 `{ "reply": "..." }`
+
+`AI_BASE_URL` 使用 OpenAI-compatible Chat Completions 服务的基础地址，例如 `https://api.openai.com/v1`；`AI_MODEL` 填对应平台的模型名称。API 密钥只在服务端读取，不会进入前端代码或仓库。
+
+也可以直接用 PowerShell 验证接口：
+
+```powershell
+$body = @{
+  message = '生成当前客户列表摘要'
+  history = @()
+  customers = @()
+  scopeLabel = '当前账户可见客户'
+} | ConvertTo-Json -Depth 5
+Invoke-RestMethod http://127.0.0.1:8787/api/ai/chat -Method Post -ContentType 'application/json' -Body $body
 ```
 
 验证权限：
@@ -46,10 +74,14 @@ npm run build
 ## 代码入口
 
 - `src/App.tsx`：客户信息工作台和界面交互
+- `src/api/ai.ts`：前端 AI API 客户端
 - `src/App.css`：页面样式和响应式布局
 - `src/domain/customerAccess.ts`：客户可见范围、转接权限和统计规则
 - `src/domain/customerAccess.test.ts`：权限和统计行为测试
+- `server/index.mjs`：独立 AI API HTTP 服务
+- `server/aiService.mjs`：AI 请求契约和模型响应处理
+- `server/aiService.test.mjs`：AI API 服务契约测试
 
 ## 当前限制
 
-演示数据、演示账户和 AI 回复均为本地状态，刷新页面后恢复初始数据。正式系统中的登录、数据持久化、接口鉴权和 AI 请求由主项目负责。
+演示数据、演示账户仍为前端本地状态，刷新页面后恢复初始数据。AI 不再使用本地假回复；未配置 `.env` 时接口会明确返回未配置错误。正式系统仍需由主项目提供登录态、客户数据持久化，并在服务端重新校验当前账户能看到哪些客户，不能仅信任浏览器传入的上下文。

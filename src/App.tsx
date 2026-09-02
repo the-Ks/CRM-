@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ElementType, FormEvent, KeyboardEvent } from 'react'
 import {
   Badge,
@@ -34,6 +34,7 @@ import {
   WarningCircle,
   X,
 } from '@phosphor-icons/react'
+import { AiApiError, chatWithAi, getAiHealth, type AiChatMessage, type AiCustomerContext } from './api/ai'
 import {
   calculateCustomerStats,
   getVisibleCustomers,
@@ -46,12 +47,12 @@ import './App.css'
 
 type IconComponent = ElementType
 
-type ChatMessage = {
+type ChatMessage = AiChatMessage & {
   id: number
-  role: 'assistant' | 'user'
-  content: string
   time: string
 }
+
+type AiConnectionStatus = 'checking' | 'ready' | 'unconfigured' | 'error'
 
 const segmentOptions: Segment[] = ['目标客户', '潜在客户', '意向客户', '成交客户', '忠实客户']
 
@@ -173,6 +174,9 @@ function App() {
   const [newContact, setNewContact] = useState('')
   const [notice, setNotice] = useState('')
   const [draft, setDraft] = useState('')
+  const [isSending, setIsSending] = useState(false)
+  const [aiStatus, setAiStatus] = useState<AiConnectionStatus>('checking')
+  const [aiError, setAiError] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 1,
@@ -206,6 +210,39 @@ function App() {
       return matchesQuery && matchesSegment && matchesSource
     })
   }, [visibleRecords, search, segmentFilter, sourceFilter])
+
+  const aiCustomers = useMemo<AiCustomerContext[]>(
+    () => filteredRecords.map((record) => ({
+      name: record.name,
+      company: record.company,
+      source: record.source,
+      createdAt: record.createdAt,
+      segment: record.segment,
+      contact: record.contact,
+      updatedAt: record.updatedAt,
+      ownerName: accounts.find((account) => account.id === record.ownerId)?.name ?? '未分配',
+    })),
+    [filteredRecords],
+  )
+
+  useEffect(() => {
+    let isActive = true
+    getAiHealth()
+      .then((health) => {
+        if (!isActive) return
+        setAiStatus(health.configured ? 'ready' : 'unconfigured')
+        setAiError(health.configured ? '' : '请先配置 AI_API_KEY 和 AI_MODEL')
+      })
+      .catch((error: unknown) => {
+        if (!isActive) return
+        setAiStatus('error')
+        setAiError(error instanceof AiApiError ? error.message : '无法连接 AI 服务。')
+      })
+
+    return () => {
+      isActive = false
+    }
+  }, [])
 
   const transferRecord = useMemo(
     () => records.find((record) => record.id === transferRecordId),
@@ -303,41 +340,52 @@ function App() {
     showNotice(`${company} 已添加到客户信息列表`)
   }
 
-  const assistantReply = (content: string) => {
-    const normalized = content.toLowerCase()
-    if (normalized.includes('高意向') || normalized.includes('意向')) {
-      const intentRecords = visibleRecords.filter((record) => record.segment === '意向客户')
-      return intentRecords.length
-        ? `当前账户可见 ${intentRecords.length} 位意向客户，建议优先查看${intentRecords[0].company}。`
-        : '当前账户可见范围内暂无意向客户。'
-    }
-    if (normalized.includes('缺失') || normalized.includes('完善')) {
-      const incompleteRecord = visibleRecords.find((record) => !record.infoComplete)
-      return incompleteRecord
-        ? `我发现${incompleteRecord.company}还没有完整联系人信息。补充后再继续跟进会更稳妥。`
-        : '当前账户可见的客户资料都已填写完整。'
-    }
-    if (normalized.includes('摘要') || normalized.includes('总结')) {
-      return `当前账户可见 ${filteredRecords.length} 位客户，其中 ${visibleRecords.filter((record) => record.segment === '目标客户').length} 位是目标客户。`
-    }
-    return `我已记录你的请求。当前回答范围为${currentAccount.role === 'admin' ? '全部客户' : '你负责的客户'}。`
-  }
-
-  const sendMessage = (content = draft) => {
+  const sendMessage = async (content = draft) => {
     const message = content.trim()
-    if (!message) return
+    if (!message || isSending) return
+
+    const history: AiChatMessage[] = messages.slice(-20).map(({ role, content: messageContent }) => ({
+      role,
+      content: messageContent,
+    }))
+    const userMessageId = messages.length + 1
     setMessages((current) => [
       ...current,
-      { id: Date.now(), role: 'user', content: message, time: '刚刚' },
-      { id: Date.now() + 1, role: 'assistant', content: assistantReply(message), time: '刚刚' },
+      { id: userMessageId, role: 'user', content: message, time: '刚刚' },
     ])
     setDraft('')
+    setAiError('')
+    setIsSending(true)
+
+    try {
+      const reply = await chatWithAi({
+        message,
+        history,
+        customers: aiCustomers,
+        scopeLabel: currentAccount.role === 'admin' ? '高级管理员可见的全部客户' : `${currentAccount.name}可见的本人跟进客户`,
+      })
+      setMessages((current) => [
+        ...current,
+        { id: userMessageId + 1, role: 'assistant', content: reply, time: '刚刚' },
+      ])
+      setAiStatus('ready')
+    } catch (error: unknown) {
+      const messageText = error instanceof AiApiError ? error.message : 'AI 服务暂时不可用，请稍后重试。'
+      setAiError(messageText)
+      setAiStatus(error instanceof AiApiError && error.code === 'AI_NOT_CONFIGURED' ? 'unconfigured' : 'error')
+      setMessages((current) => [
+        ...current,
+        { id: userMessageId + 1, role: 'assistant', content: messageText, time: '刚刚' },
+      ])
+    } finally {
+      setIsSending(false)
+    }
   }
 
   const handleComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
-      sendMessage()
+      void sendMessage()
     }
   }
 
@@ -479,9 +527,9 @@ function App() {
                   <div>
                     <div className="title-with-status">
                       <h2 id="assistant-title">AI 信息助手</h2>
-                      <span className="connection-status demo"><i />演示模式</span>
+                      <span className={`connection-status ${aiStatus}`}><i />{getAiStatusLabel(aiStatus)}</span>
                     </div>
-                    <p>基于当前客户列表回答问题</p>
+                    <p>{aiError || '基于当前客户列表回答问题'}</p>
                   </div>
                 </div>
               </div>
@@ -504,7 +552,7 @@ function App() {
                   {quickActions.map((action) => {
                     const ActionIcon = action.icon
                     return (
-                      <button type="button" className="quick-action" key={action.label} onClick={() => sendMessage(action.label)}>
+                      <button type="button" className="quick-action" key={action.label} disabled={isSending} onClick={() => { void sendMessage(action.label) }}>
                         <span className="quick-icon"><ActionIcon size={16} weight="duotone" aria-hidden="true" /></span>
                         <span><strong>{action.label}</strong><small>{action.description}</small></span>
                         <ArrowUpRight size={14} aria-hidden="true" />
@@ -519,11 +567,12 @@ function App() {
                   aria-label="向 AI 信息助手提问"
                   placeholder="输入你想了解的信息..."
                   value={draft}
+                  disabled={isSending}
                   onChange={(event) => setDraft(event.target.value)}
                   onKeyDown={handleComposerKeyDown}
                 />
-                <Button appearance="primary" className="send-button" icon={<PaperPlaneTilt size={16} weight="fill" />} aria-label="发送消息" onClick={() => sendMessage()} />
-                <span className="composer-hint">Enter 发送 · Shift + Enter 换行</span>
+                <Button appearance="primary" className="send-button" icon={<PaperPlaneTilt size={16} weight="fill" />} aria-label="发送消息" disabled={isSending || !draft.trim()} onClick={() => { void sendMessage() }} />
+                <span className="composer-hint">{isSending ? '正在请求 AI...' : 'Enter 发送 · Shift + Enter 换行'}</span>
               </div>
             </aside>
           </div>
@@ -594,6 +643,13 @@ function App() {
 
 function formatNumber(value: number) {
   return value.toLocaleString('zh-CN')
+}
+
+function getAiStatusLabel(status: AiConnectionStatus) {
+  if (status === 'ready') return '已连接'
+  if (status === 'unconfigured') return '未配置'
+  if (status === 'error') return '连接失败'
+  return '检测中'
 }
 
 function StatCard({

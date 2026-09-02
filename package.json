@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "node --env-file-if-exists=.env server/index.mjs",
+    "start:api": "node --env-file-if-exists=.env server/index.mjs",
     "test": "vitest run",
     "build": "tsc -b && vite build",
     "lint": "oxlint",

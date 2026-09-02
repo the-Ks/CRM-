@@ -882,6 +882,24 @@ button {
   background: #91a8dc;
 }
 
+.connection-status.checking {
+  color: #7f8ca4;
+}
+
+.connection-status.checking i {
+  background: #91a8dc;
+}
+
+.connection-status.unconfigured,
+.connection-status.error {
+  color: #b57638;
+}
+
+.connection-status.unconfigured i,
+.connection-status.error i {
+  background: #d99a57;
+}
+
 .chat-messages {
   display: grid;
   flex: 1;
