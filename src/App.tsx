@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ElementType, FormEvent, KeyboardEvent } from 'react'
 import {
-  Avatar,
   Badge,
   Button,
   Dialog,
@@ -14,19 +13,13 @@ import {
   FluentProvider,
   Input,
   Textarea,
-  Tooltip,
   webLightTheme,
 } from '@fluentui/react-components'
 import {
   ArrowRight,
-  ArrowClockwise,
   ArrowUpRight,
-  CaretDown,
   CheckCircle,
   Clock,
-  Database,
-  DotsThree,
-  DownloadSimple,
   FileText,
   Funnel,
   IdentificationCard,
@@ -36,7 +29,6 @@ import {
   Robot,
   SlidersHorizontal,
   Sparkle,
-  UploadSimple,
   UserPlus,
   UsersThree,
   WarningCircle,
@@ -352,49 +344,6 @@ function App() {
   return (
     <FluentProvider theme={webLightTheme}>
       <div className="crm-app">
-        <header className="app-header">
-          <div className="header-brand">
-            <div className="brand-symbol" aria-hidden="true"><span /><span /><span /></div>
-            <div>
-              <strong>客户台</strong>
-              <span>INFORMATION MANAGEMENT</span>
-            </div>
-          </div>
-          <div className="header-context">
-            <div className="context-icon"><Database size={16} weight="duotone" aria-hidden="true" /></div>
-            <div>
-              <strong>诺安咨询</strong>
-              <span>客户信息空间</span>
-            </div>
-            <CaretDown size={14} weight="bold" aria-hidden="true" />
-          </div>
-          <div className="header-user">
-            <label className="account-switcher">
-              <span>演示账户</span>
-              <select value={currentAccount.id} onChange={(event) => handleAccountChange(event.target.value)} aria-label="切换演示账户">
-                {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>{account.name} · {account.title}</option>
-                ))}
-              </select>
-            </label>
-            <Tooltip content="刷新数据" relationship="label">
-              <Button
-                appearance="subtle"
-                className="header-icon-button"
-                icon={<ArrowClockwise size={18} />}
-                aria-label="刷新数据"
-                onClick={() => showNotice('数据已刷新')}
-              />
-            </Tooltip>
-            <div className="header-user-divider" />
-            <Avatar name={currentAccount.name} color="brand" size={32} />
-            <div className="header-user-copy">
-              <strong>{currentAccount.name}</strong>
-              <span>{currentAccount.title}</span>
-            </div>
-          </div>
-        </header>
-
         <main className="page-main">
           {notice && (
             <div className="notice-bar" role="status">
@@ -416,14 +365,14 @@ function App() {
               </div>
             </div>
             <div className="intro-actions">
-              <Button
-                appearance="outline"
-                className="secondary-action"
-                icon={<UploadSimple size={17} />}
-                onClick={() => showNotice('导入功能将在接入数据源后开放')}
-              >
-                导入客户
-              </Button>
+              <label className="account-switcher page-account-switcher">
+                <span>演示账户</span>
+                <select value={currentAccount.id} onChange={(event) => handleAccountChange(event.target.value)} aria-label="切换演示账户">
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>{account.name} · {account.title}</option>
+                  ))}
+                </select>
+              </label>
               <Button
                 appearance="primary"
                 className="primary-action"
@@ -451,14 +400,7 @@ function App() {
                     <Badge className="count-badge">{filteredRecords.length} 条</Badge>
                   </div>
                   <p>{currentAccount.role === 'admin' ? '你可以查看所有客户并调整任意跟进人' : '仅显示你跟进的客户，可转接给其他员工'}</p>
-                </div>
-                <Button
-                  appearance="subtle"
-                  className="more-button"
-                  icon={<DotsThree size={20} weight="bold" />}
-                  aria-label="更多列表操作"
-                  onClick={() => showNotice('更多列表操作将在后续版本开放')}
-                />
+                  </div>
               </div>
 
               <div className="record-filters">
@@ -511,7 +453,6 @@ function App() {
                     record={record}
                     owner={accounts.find((account) => account.id === record.ownerId) ?? accounts[0]}
                     onSegmentChange={updateSegment}
-                    onOpen={() => showNotice(`已打开${record.company}的客户详情`)}
                     onTransfer={() => openTransfer(record.id)}
                   />
                 ))}
@@ -528,7 +469,6 @@ function App() {
 
               <div className="records-footer">
                 <span>{currentAccount.role === 'admin' ? '高级管理员可查看全部客户' : `当前仅显示 ${currentAccount.name} 跟进的客户`}，共 {filteredRecords.length} 条</span>
-                <Button appearance="subtle" className="export-button" icon={<DownloadSimple size={15} />} onClick={() => showNotice('导出任务已创建')}>导出列表</Button>
               </div>
             </section>
 
@@ -544,7 +484,6 @@ function App() {
                     <p>基于当前客户列表回答问题</p>
                   </div>
                 </div>
-                <Button appearance="subtle" className="more-button" icon={<DotsThree size={20} weight="bold" />} aria-label="更多 AI 操作" onClick={() => showNotice('AI 设置将在接入模型后开放')} />
               </div>
 
               <div className="chat-messages" aria-live="polite">
@@ -691,13 +630,11 @@ function CustomerRow({
   record,
   owner,
   onSegmentChange,
-  onOpen,
   onTransfer,
 }: {
   record: CustomerRecord
   owner: Account
   onSegmentChange: (id: number, segment: Segment) => void
-  onOpen: () => void
   onTransfer: () => void
 }) {
   return (
@@ -734,9 +671,6 @@ function CustomerRow({
       </div>
       <div className="record-actions">
         <Button appearance="outline" className="transfer-button" icon={<ArrowRight size={14} />} onClick={onTransfer}>转接</Button>
-        <Tooltip content="打开客户详情" relationship="label">
-          <Button appearance="subtle" className="record-open" icon={<ArrowUpRight size={16} />} aria-label={`打开${record.company}详情`} onClick={onOpen} />
-        </Tooltip>
       </div>
     </article>
   )
