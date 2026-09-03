@@ -8,6 +8,11 @@ export type Account = {
   title: string
 }
 
+export type CrmAccessContext = {
+  currentAccount: Account
+  accounts: Account[]
+}
+
 export type CustomerRecord = {
   id: number
   name: string
@@ -18,7 +23,11 @@ export type CustomerRecord = {
   createdAt: string
   createdOn: string
   segment: Segment
+  phone: string
   contact: string
+  wechat: string
+  address: string
+  notes: string
   updatedAt: string
   ownerId: string
   infoComplete: boolean
@@ -71,4 +80,8 @@ export function transferCustomer(
     ok: true,
     records: records.map((record) => (record.id === customerId ? { ...record, ownerId: targetAccount.id } : record)),
   }
+}
+
+export function updateCustomerRecord(records: CustomerRecord[], nextRecord: CustomerRecord): CustomerRecord[] {
+  return records.map((record) => (record.id === nextRecord.id ? nextRecord : record))
 }

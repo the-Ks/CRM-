@@ -3,6 +3,7 @@ import {
   calculateCustomerStats,
   getVisibleCustomers,
   transferCustomer,
+  updateCustomerRecord,
   type Account,
   type CustomerRecord,
 } from './customerAccess'
@@ -23,7 +24,11 @@ const records: CustomerRecord[] = [
     createdAt: '今天 09:42',
     createdOn: '2026-09-02T09:42:00+08:00',
     segment: '目标客户',
+    phone: '13800138001',
     contact: 'a@example.com',
+    wechat: 'customer_a',
+    address: '上海市浦东新区',
+    notes: '官网咨询客户',
     updatedAt: '刚刚更新',
     ownerId: lin.id,
     infoComplete: true,
@@ -38,7 +43,11 @@ const records: CustomerRecord[] = [
     createdAt: '昨天 15:04',
     createdOn: '2026-09-01T15:04:00+08:00',
     segment: '意向客户',
+    phone: '13900139001',
     contact: 'b@example.com',
+    wechat: 'customer_b',
+    address: '杭州市西湖区',
+    notes: '等待补充联系人信息',
     updatedAt: '昨天更新',
     ownerId: xu.id,
     infoComplete: false,
@@ -81,5 +90,21 @@ describe('customer access rules', () => {
       generatedToday: 1,
       incomplete: 0,
     })
+  })
+
+  it('更新客户资料时保留客户归属和添加时间', () => {
+    const updated = updateCustomerRecord(records, {
+      ...records[0],
+      name: '客户一（更新）',
+      phone: '13600136001',
+      notes: '已补充电话',
+    })
+    const customer = updated.find((record) => record.id === 1)
+
+    expect(customer?.name).toBe('客户一（更新）')
+    expect(customer?.phone).toBe('13600136001')
+    expect(customer?.notes).toBe('已补充电话')
+    expect(customer?.ownerId).toBe(lin.id)
+    expect(customer?.createdOn).toBe('2026-09-02T09:42:00+08:00')
   })
 })

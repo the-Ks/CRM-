@@ -3,7 +3,7 @@ export const maxHistoryItems = 20
 export const maxCustomerItems = 200
 
 const allowedRoles = new Set(['assistant', 'user'])
-const customerFields = ['name', 'company', 'source', 'createdAt', 'segment', 'contact', 'updatedAt', 'ownerName']
+const customerFields = ['name', 'company', 'source', 'createdAt', 'segment', 'contact', 'phone', 'wechat', 'address', 'notes', 'updatedAt', 'ownerName']
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)

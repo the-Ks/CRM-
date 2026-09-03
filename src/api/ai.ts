@@ -12,6 +12,10 @@ export type AiCustomerContext = {
   createdAt: string
   segment: Segment
   contact: string
+  phone?: string
+  wechat?: string
+  address?: string
+  notes?: string
   updatedAt: string
   ownerName: string
 }
