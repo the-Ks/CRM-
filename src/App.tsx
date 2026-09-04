@@ -64,7 +64,7 @@ type ChatMessage = AiChatMessage & {
   time: string
 }
 
-type StatFilter = 'month' | 'today' | 'incomplete'
+type StatFilter = 'all' | 'month' | 'today' | 'incomplete'
 
 type AiConnectionStatus = 'checking' | 'ready' | 'unconfigured' | 'error'
 type NoticeTone = 'success' | 'error' | 'info'
@@ -98,6 +98,14 @@ const previewStatsDate = '2026-09-02'
 const previewStatsMonth = '2026-09'
 
 const statFilterLabels: Record<StatFilter, string> = {
+  all: '全部',
+  month: '本月新增客户',
+  today: '今日新增客户',
+  incomplete: '待完善资料',
+}
+
+const statFilterHeadings: Record<StatFilter, string> = {
+  all: '全部客户',
   month: '本月新增客户',
   today: '今日新增客户',
   incomplete: '待完善资料',
@@ -955,13 +963,17 @@ export function App({
     setSegmentFilter('全部层级')
     setSourceFilter('全部来源')
     setCurrentPage(1)
-    showNotice(nextFilter ? `已筛选${statFilterLabels[nextFilter]}` : '已返回全部客户', 'info')
+    if (nextFilter === 'all') {
+      showNotice('已打开全部客户分析', 'info')
+    } else {
+      showNotice(nextFilter ? `已筛选${statFilterLabels[nextFilter]}` : '已返回全部客户', 'info')
+    }
   }
 
   const clearStatFilter = () => {
     setActiveStatFilter(null)
     setCurrentPage(1)
-    showNotice('已返回全部客户', 'info')
+    showNotice('已返回源列表', 'info')
   }
 
   const resetFilters = () => {
@@ -1159,8 +1171,8 @@ export function App({
               trend="当前访问范围汇总"
               icon={UsersThree}
               tone="blue"
-              active={!activeStatFilter && !search && segmentFilter === '全部层级' && sourceFilter === '全部来源'}
-              onClick={resetFilters}
+              active={activeStatFilter === 'all' || (!activeStatFilter && !search && segmentFilter === '全部层级' && sourceFilter === '全部来源')}
+              onClick={() => toggleStatFilter('all')}
             />
             <StatCard
               label="本月新增客户"
@@ -1197,7 +1209,7 @@ export function App({
               <div className="insights-header">
                 <div>
                   <span className="insights-kicker">当前筛选数据</span>
-                  <h2 id="insights-title">{statFilterLabels[activeStatFilter]}分析</h2>
+                  <h2 id="insights-title">{statFilterHeadings[activeStatFilter]}分析</h2>
                 </div>
                 <span className="insights-total">共 {filteredRecords.length} 条客户</span>
               </div>
@@ -1214,7 +1226,7 @@ export function App({
               <div className="panel-header records-header">
                 <div>
                   <div className="title-with-count">
-                    <h2 id="records-title">{activeStatFilter ? `${statFilterLabels[activeStatFilter]}列表` : '客户信息列表'}</h2>
+                    <h2 id="records-title">{activeStatFilter ? `${statFilterHeadings[activeStatFilter]}列表` : '客户信息列表'}</h2>
                     <Badge className="count-badge">{filteredRecords.length} 条</Badge>
                     {activeStatFilter && (
                       <button type="button" className="active-stat-filter" onClick={clearStatFilter} aria-label={`清除${statFilterLabels[activeStatFilter]}筛选`}>
@@ -1223,7 +1235,7 @@ export function App({
                       </button>
                     )}
                   </div>
-                  <p>{activeStatFilter ? `正在查看${statFilterLabels[activeStatFilter]}，点击标签可返回全部客户` : '客户信息可在列表中筛选、编辑和转接'}</p>
+                  <p>{activeStatFilter ? `正在查看${statFilterHeadings[activeStatFilter]}，点击标签可返回源列表` : '客户信息可在列表中筛选、编辑和转接'}</p>
                 </div>
                 <div className="records-header-actions">
                   <Button
@@ -1641,7 +1653,10 @@ function DistributionChart({ title, items }: { title: string; items: Distributio
             <div className="insight-item" key={item.label}>
               <div className="insight-item-label">
                 <span>{item.label}</span>
-                <strong>{item.count}</strong>
+                <span className="insight-item-stats">
+                  <strong>{item.count}</strong>
+                  <em>{total > 0 ? Math.round((item.count / total) * 100) : 0}%</em>
+                </span>
               </div>
               <div className="insight-bar-track" aria-hidden="true">
                 <span className={`insight-bar ${item.tone}`} style={{ width: `${Math.max((item.count / maxCount) * 100, 10)}%` }} />

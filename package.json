@@ -9,6 +9,7 @@
     "start:api": "node --env-file-if-exists=.env server/index.mjs",
     "test": "vitest run",
     "build": "tsc -b && vite build",
+    "package:marketplace": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-marketplace.ps1",
     "lint": "oxlint",
     "preview": "vite preview"
   },

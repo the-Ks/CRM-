@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+release/
 *.local
 
 # Environment, secrets, credentials and certificates
@@ -28,6 +29,9 @@ uploads/
 *.db
 *.sqlite
 *.sqlite3
+
+# Local handoff archives
+CRM-交接包-*.zip
 
 # Editor directories and files
 .vscode/*

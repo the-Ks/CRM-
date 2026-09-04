@@ -49,6 +49,16 @@ npm run dev:api
 
 前端开发服务器会把 `/api` 请求代理到 `http://127.0.0.1:8787`。API 可单独运行，健康检查地址为 `GET /api/ai/health`，对话地址为 `POST /api/ai/chat`。
 
+## 生成市场 App 包
+
+按照扩展市场 Mini App v2 格式生成可上传的 `.yapp` 包：
+
+```powershell
+npm run package:marketplace
+```
+
+产物默认写入 `release/crm.customer-management-1.0.0.yapp`。脚本会先构建前端，再生成根目录 `manifest.json`、`marketplace.json`、Panel 入口和 `.napp` 的 bundle/checksums 元数据；`release/` 已被 Git 忽略。正式发布前仍应使用目标桌面仓库提供的 `napp validate-publish` 和实际安装启动链路复验。
+
 ## 验证命令
 
 ```bash
@@ -72,6 +82,8 @@ server/
 ```
 
 源码交接说明见 [HANDOFF.md](./HANDOFF.md)。
+
+市场包制作和上传说明见 [市场包说明](./documentation/marketplace.md)。
 
 ## 主项目接入边界
 

@@ -1,0 +1,11 @@
+# .understandignore — 项目知识图谱扫描排除规则
+# 与 .gitignore 使用相同的 glob 语法。
+# 运行 understand 时，工具内置会排除 node_modules、dist、构建缓存、密钥和二进制文件。
+#
+# CRM 的业务文档、源码、测试和 API 服务需要纳入第二大脑，因此这里不排除 docs、documentation、tests 或 server。
+
+# 本地交接压缩包不是源代码，避免把客户相关交接内容重复纳入图谱
+CRM-交接包-*.zip
+
+# 仅用于截图展示的二进制资源
+docs/screenshots/

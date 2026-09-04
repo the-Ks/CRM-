@@ -506,6 +506,20 @@ button {
   white-space: nowrap;
 }
 
+.insight-item-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+
+.insight-item-stats em {
+  color: #a7b0bd;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 600;
+}
+
 .insight-bar-track {
   height: 6px;
   overflow: hidden;

@@ -6,9 +6,12 @@
 
 已实现的功能：
 
-- 客户总数、本月新增、今日新增、待完善资料统计
+- “全部”、本月新增客户、今日新增客户、待完善资料统计
+- 点击四张统计卡片后显示对应客户列表；“全部”也会打开全部客户分析视图
+- 分析视图独占列表与 AI 面板上方一整行，展示客服跟进数量、来源分布和客户层级，含数量及占比
 - 客户信息列表
 - 客户列表分页，每页展示 10 条记录
+- 列表单页展示 10 条，列表区域内部展示约 5 条并隐藏滚动条
 - 客户来源展示
 - 客户详情查看，详情中保留添加时间、手机号一键复制和客户资料编辑
 - 目标客户、潜在客户、意向客户、成交客户、忠实客户五级层级
@@ -21,6 +24,8 @@
 - 高级管理员把任意客户转给员工的权限规则
 - AI 对话区和快捷模块，前端通过独立 API 请求真实模型服务
 - AI API 的请求校验、客户上下文提示词、模型响应解析、健康检查和错误返回
+- AI 对话区右下角轻提示，反馈网络、保存、转接、复制和 AI 请求结果
+- 按扩展市场 Mini App v2 格式生成 `.yapp` 的可重复打包脚本
 
 ## 本地验证
 
@@ -45,6 +50,14 @@ npm run dev:api
 - `POST /api/ai/chat`：接收 `message`、`history`、`customers`、`scopeLabel`，返回 `{ "reply": "..." }`
 
 `AI_BASE_URL` 使用 OpenAI-compatible Chat Completions 服务的基础地址，例如 `https://api.openai.com/v1`；`AI_MODEL` 填对应平台的模型名称。API 密钥只在服务端读取，不会进入前端代码或仓库。
+
+生成扩展市场上传包：
+
+```powershell
+npm run package:marketplace
+```
+
+默认产物为 `release/crm.customer-management-1.0.0.yapp`。该包根目录直接包含 `manifest.json` 和 `marketplace.json`，Panel 位于 `panels/crm-customer-management-panel.panel/`，并包含 `.napp/bundle.json` 与真实 SHA-256 checksums。`release/` 只用于本地产物，已加入 `.gitignore`。
 
 也可以直接用 PowerShell 验证接口：
 
@@ -75,6 +88,20 @@ Invoke-RestMethod http://127.0.0.1:8787/api/ai/chat -Method Post -ContentType 'a
 />
 ```
 
+## 交接文档索引
+
+更完整的审查和对接资料位于 `documentation/`：
+
+- `architecture.md`：组件、数据流、信任边界和已知风险
+- `flows.md`：页面加载、统计分析、编辑、新增、转接和 AI 流程
+- `permissions.md`：高级管理员/员工子账户权限矩阵及主项目责任
+- `variables.md`：AI 配置、密钥范围和上线检查
+- `tests.md`：现有测试、建议测试和覆盖缺口
+- `automation.md`：AI 助手的输入、输出、调用 API 和硬性边界
+- `marketplace.md`：市场包目录、清单、生成和上传验收说明
+
+界面预览图位于 `docs/screenshots/crm-dashboard-overview.png`，README 已引用该图片。
+
 ## 验证命令
 
 ```bash
@@ -94,6 +121,8 @@ npm run build
 - `server/index.mjs`：独立 AI API HTTP 服务
 - `server/aiService.mjs`：AI 请求契约和模型响应处理
 - `server/aiService.test.mjs`：AI API 服务契约测试
+- `documentation/`：面向审核和主项目对接人的交接资料
+- `scripts/package-marketplace.ps1`：构建并生成 Mini App v2 `.yapp` 包
 
 ## 当前限制
 
